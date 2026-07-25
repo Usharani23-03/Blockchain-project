@@ -88,6 +88,8 @@ exports.loginUser = async (req, res) => {
 
         let { email, password } = req.body;
 
+        console.log("LOGIN REQUEST BODY:", req.body);
+
         if (!email || !password) {
             return res.status(400).json({
                 message: "Email and password are required."
@@ -96,11 +98,15 @@ exports.loginUser = async (req, res) => {
 
         email = email.trim().toLowerCase();
 
+        console.log("Searching email:", email);
+
         const user = await prisma.user.findUnique({
             where: {
                 email
             }
         });
+
+        console.log("USER FOUND:", user);
 
         if (!user) {
             return res.status(401).json({
@@ -108,7 +114,11 @@ exports.loginUser = async (req, res) => {
             });
         }
 
+        console.log("Stored password hash:", user.password);
+
         const validPassword = await bcrypt.compare(password, user.password);
+
+        console.log("PASSWORD MATCH:", validPassword);
 
         if (!validPassword) {
             return res.status(401).json({
@@ -138,7 +148,7 @@ exports.loginUser = async (req, res) => {
 
     } catch (error) {
 
-        console.error(error);
+        console.error("LOGIN ERROR:", error);
 
         return res.status(500).json({
             message: "Internal Server Error."

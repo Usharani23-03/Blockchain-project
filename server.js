@@ -50,9 +50,20 @@ app.use((err, req, res, next) => {
 
 // Start server
 if (require.main === module) {
-    app.listen(PORT, () => {
+
+    const server = app.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
     });
-}
 
+    console.log("Server object created:", !!server);
+
+    server.on("close", () => {
+        console.log("Server closed!");
+    });
+
+    process.on("exit", (code) => {
+        console.log("Process exited with code:", code);
+    });
+}
+console.log("User routes loaded:", userRoutes);
 module.exports = app;

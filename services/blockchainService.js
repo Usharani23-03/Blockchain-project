@@ -1,23 +1,34 @@
-// services/blockchainService.js
-// Hyperledger Fabric integration service
+const connectFabric = require("../fabric/connection");
 
-exports.storeHashOnBlockchain = async (fileHash) => {
+// Store certificate on blockchain
+exports.storeHashOnBlockchain = async (
+    certificateId,
+    studentName,
+    registerNo,
+    degree,
+    issuer,
+    fileHash,
+    ipfsCID
+) => {
+
     try {
 
-        if (!fileHash) {
-            throw new Error("File hash is required");
-        }
+        const contract = await connectFabric();
 
-        // TODO: Replace with Hyperledger Fabric transaction call
-        // Example:
-        // const result = await contract.submitTransaction(
-        //     "storeCertificateHash",
-        //     fileHash
-        // );
+        await contract.submitTransaction(
+            "CreateCertificate",
+            certificateId,
+            studentName,
+            registerNo,
+            degree,
+            issuer,
+            fileHash,
+            ipfsCID
+        );
 
         return {
             success: true,
-            transactionId: "PENDING_BLOCKCHAIN_INTEGRATION",
+            transactionId: "SUCCESS",
             hash: fileHash
         };
 
@@ -29,26 +40,28 @@ exports.storeHashOnBlockchain = async (fileHash) => {
         };
 
     }
+
 };
 
-exports.verifyHashOnBlockchain = async (fileHash) => {
+
+// Verify certificate from blockchain
+exports.verifyHashOnBlockchain = async (
+    certificateId,
+    fileHash
+) => {
 
     try {
 
-        if (!fileHash) {
-            throw new Error("File hash is required");
-        }
+        const contract = await connectFabric();
 
-        // TODO: Replace with Hyperledger Fabric query transaction
-        // Example:
-        // const result = await contract.evaluateTransaction(
-        //     "verifyCertificateHash",
-        //     fileHash
-        // );
+        const result = await contract.evaluateTransaction(
+            "VerifyCertificate",
+            certificateId,
+            fileHash
+        );
 
         return {
-            exists: false,
-            message: "Blockchain verification not integrated yet"
+            exists: result.toString() === "true"
         };
 
     } catch (error) {
