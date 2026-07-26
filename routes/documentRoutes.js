@@ -11,7 +11,8 @@ const {
     getMyDocuments,
     getDocumentById,
     deleteDocument,
-    downloadDocument
+    downloadDocument,
+    verifyDocument
 } = require("../controllers/documentController");
 
 
@@ -25,6 +26,12 @@ router.post(
     uploadDocument
 );
 
+// Verify Certificate
+router.post(
+    "/verify",
+    upload.single("certificate"),
+    verifyDocument
+);
 
 // Get documents uploaded by logged-in user
 router.get(

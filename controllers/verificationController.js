@@ -11,47 +11,64 @@ exports.verifyByFile = async (req, res) => {
 
         if (!req.file) {
             return res.status(400).json({
-                message: "Please upload a PDF."
+                verified: false,
+                message: "Please upload a certificate."
             });
         }
 
         const fileHash = generateFileHash(req.file.path);
 
-        // Delete uploaded verification file
         if (fs.existsSync(req.file.path)) {
             fs.unlinkSync(req.file.path);
         }
 
-        const blockchain = await verifyHashOnBlockchain(fileHash);
-
+        // Find certificate in database first
         const document = await prisma.document.findUnique({
             where: {
                 fileHash
             }
         });
 
-        if (!document || !blockchain.exists) {
+        if (!document) {
             return res.status(404).json({
                 verified: false,
-                message: "Certificate not found."
+                message: "Certificate not found in database."
+            });
+        }
+
+        console.log("Certificate ID:", document.blockchainTxId);
+        console.log("File Hash:", fileHash);
+
+        const blockchain = await verifyHashOnBlockchain(
+            document.blockchainTxId,
+            fileHash
+        );
+
+        console.log("Blockchain:", blockchain);
+
+        if (!blockchain.exists) {
+            return res.status(404).json({
+                verified: false,
+                message: "Certificate not found on blockchain."
             });
         }
 
         return res.status(200).json({
             verified: true,
-            blockchainVerified: blockchain.exists,
+            blockchainVerified: true,
             document
         });
 
     } catch (error) {
 
+        console.error(error);
+
         if (req.file && fs.existsSync(req.file.path)) {
             fs.unlinkSync(req.file.path);
         }
 
-        console.error(error);
-
         return res.status(500).json({
+            verified: false,
             message: "Internal Server Error"
         });
 
@@ -65,17 +82,14 @@ exports.verifyByHash = async (req, res) => {
 
     try {
 
-        let { fileHash } = req.body;
+        const { fileHash } = req.body;
 
         if (!fileHash) {
             return res.status(400).json({
+                verified: false,
                 message: "File hash is required."
             });
         }
-
-        fileHash = fileHash.trim();
-
-        const blockchain = await verifyHashOnBlockchain(fileHash);
 
         const document = await prisma.document.findUnique({
             where: {
@@ -83,16 +97,28 @@ exports.verifyByHash = async (req, res) => {
             }
         });
 
-        if (!document || !blockchain.exists) {
+        if (!document) {
             return res.status(404).json({
                 verified: false,
                 message: "Certificate not found."
             });
         }
 
+        const blockchain = await verifyHashOnBlockchain(
+            document.blockchainTxId,
+            fileHash
+        );
+
+        if (!blockchain.exists) {
+            return res.status(404).json({
+                verified: false,
+                message: "Certificate not found on blockchain."
+            });
+        }
+
         return res.status(200).json({
             verified: true,
-            blockchainVerified: blockchain.exists,
+            blockchainVerified: true,
             document
         });
 
@@ -101,6 +127,7 @@ exports.verifyByHash = async (req, res) => {
         console.error(error);
 
         return res.status(500).json({
+            verified: false,
             message: "Internal Server Error"
         });
 

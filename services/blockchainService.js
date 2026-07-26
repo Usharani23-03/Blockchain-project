@@ -1,19 +1,25 @@
 const connectFabric = require("../fabric/connection");
 
-// Store certificate on blockchain
+// ================= Store Certificate =================
+
 exports.storeHashOnBlockchain = async (
-    certificateId,
-    studentName,
-    registerNo,
-    degree,
-    issuer,
     fileHash,
-    ipfsCID
+    certificateId = null,
+    studentName = "Unknown",
+    registerNo = "Unknown",
+    degree = "Certificate",
+    issuer = "Unknown",
+    ipfsCID = ""
 ) => {
 
     try {
 
         const contract = await connectFabric();
+
+        // Generate certificate ID if not provided
+        if (!certificateId) {
+            certificateId = `CERT-${Date.now()}`;
+        }
 
         await contract.submitTransaction(
             "CreateCertificate",
@@ -28,11 +34,14 @@ exports.storeHashOnBlockchain = async (
 
         return {
             success: true,
-            transactionId: "SUCCESS",
+            transactionId: certificateId,
+            certificateId,
             hash: fileHash
         };
 
     } catch (error) {
+
+        console.error("Blockchain Store Error:", error);
 
         return {
             success: false,
@@ -43,8 +52,8 @@ exports.storeHashOnBlockchain = async (
 
 };
 
+// ================= Verify Certificate =================
 
-// Verify certificate from blockchain
 exports.verifyHashOnBlockchain = async (
     certificateId,
     fileHash
@@ -65,6 +74,8 @@ exports.verifyHashOnBlockchain = async (
         };
 
     } catch (error) {
+
+        console.error("Blockchain Verify Error:", error);
 
         return {
             exists: false,

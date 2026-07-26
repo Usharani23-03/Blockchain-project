@@ -59,6 +59,22 @@ exports.uploadDocument = async (req, res) => {
 
         const blockchain = await storeHashOnBlockchain(fileHash);
 
+        console.log("=================================");
+        console.log("Blockchain Response:");
+        console.log(blockchain);
+        console.log("=================================");
+
+        if (!blockchain.success) {
+            if (fs.existsSync(req.file.path)) {
+                fs.unlinkSync(req.file.path);
+            }
+
+            return res.status(500).json({
+                message: "Failed to store certificate on blockchain.",
+                error: blockchain.error
+            });
+        }
+
         const document = await prisma.document.create({
 
             data: {
@@ -209,44 +225,41 @@ exports.deleteDocument = async (req, res) => {
         }
 
         const document = await prisma.document.findUnique({
-
             where: {
                 id
             }
-
         });
 
         if (!document) {
-
             return res.status(404).json({
                 message: "Document not found."
             });
-
         }
 
         if (
             req.user.role !== "ADMIN" &&
             document.userId !== req.user.id
         ) {
-
             return res.status(403).json({
                 message: "Access denied."
             });
-
         }
 
-        const filePath = path.join(__dirname, "..", "uploads", document.fileName);
+        const filePath = path.join(
+            __dirname,
+            "..",
+            "uploads",
+            document.fileName
+        );
 
         if (fs.existsSync(filePath)) {
             fs.unlinkSync(filePath);
         }
 
         await prisma.document.delete({
-
             where: {
                 id
             }
-
         });
 
         return res.status(200).json({
@@ -280,40 +293,37 @@ exports.downloadDocument = async (req, res) => {
         }
 
         const document = await prisma.document.findUnique({
-
             where: {
                 id
             }
-
         });
 
         if (!document) {
-
             return res.status(404).json({
                 message: "Document not found."
             });
-
         }
 
         if (
             req.user.role !== "ADMIN" &&
             document.userId !== req.user.id
         ) {
-
             return res.status(403).json({
                 message: "Access denied."
             });
-
         }
 
-        const filePath = path.join(__dirname, "..", "uploads", document.fileName);
+        const filePath = path.join(
+            __dirname,
+            "..",
+            "uploads",
+            document.fileName
+        );
 
         if (!fs.existsSync(filePath)) {
-
             return res.status(404).json({
                 message: "File not found."
             });
-
         }
 
         return res.download(filePath);
@@ -323,6 +333,76 @@ exports.downloadDocument = async (req, res) => {
         console.error(error);
 
         return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+
+};
+
+// ================= Verify Document =================
+
+exports.verifyDocument = async (req, res) => {
+
+    try {
+
+        if (!req.file) {
+            return res.status(400).json({
+                verified: false,
+                message: "Please upload a certificate."
+            });
+        }
+
+        const fileHash = generateFileHash(req.file.path);
+
+        if (fs.existsSync(req.file.path)) {
+            fs.unlinkSync(req.file.path);
+        }
+
+        const document = await prisma.document.findUnique({
+            where: {
+                fileHash
+            }
+        });
+
+        if (!document) {
+            return res.status(404).json({
+                verified: false,
+                message: "Certificate not found."
+            });
+        }
+
+        return res.status(200).json({
+
+            verified: true,
+
+            document: {
+
+                id: document.id,
+                title: document.title,
+                description: document.description,
+                certificateType: document.certificateType,
+                issuedBy: document.issuedBy,
+                issueDate: document.issueDate,
+                verificationStatus: document.verificationStatus,
+                blockchainTxId: document.blockchainTxId,
+                fileHash: document.fileHash,
+                uploadedAt: document.uploadedAt
+
+            }
+
+        });
+
+    } catch (error) {
+
+        if (req.file && fs.existsSync(req.file.path)) {
+            fs.unlinkSync(req.file.path);
+        }
+
+        console.error(error);
+
+        return res.status(500).json({
+            verified: false,
             message: "Internal Server Error"
         });
 

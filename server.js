@@ -5,13 +5,14 @@ require("dotenv").config();
 
 const userRoutes = require("./routes/userRoutes");
 const documentRoutes = require("./routes/documentRoutes");
+console.log("Document routes loaded:", documentRoutes);
 const verificationRoutes = require("./routes/verificationRoutes");
 const ipfsRoutes = require("./routes/ipfsRoutes");
 const certificateRoutes = require("./routes/certificateRoutes");
 
 const app = express();
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3005;
 
 // Middleware
 app.use(cors());
